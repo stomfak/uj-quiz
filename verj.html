@@ -1,0 +1,226 @@
+﻿<!doctype html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Թեստը պատրաստվեց 4-րդ խմբի կողմից</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;padding:18px;max-width:980px;margin:auto;line-height:1.5}
+  h1{font-size:1.6rem}
+  button{padding:8px 12px;margin:6px;border-radius:8px;border:1px solid #888;background:#f3f3f3;cursor:pointer}
+  .card{border:1px solid #ddd;padding:12px;border-radius:10px;margin:10px 0}
+  .q{margin:12px 0;padding:8px;border-radius:8px}
+  label{display:block;margin:6px 0}
+  input[type="text"], input[type="password"]{padding:8px;width:100%;box-sizing:border-box}
+  .small{font-size:0.9rem;color:#555}
+  #resultsList{max-height:360px;overflow:auto;border-top:1px dashed #ccc;padding-top:8px}
+  table{width:100%;border-collapse:collapse}
+  th,td{border:1px solid #ddd;padding:6px;text-align:left}
+  .correct{background:#dff0d8} /* green */
+  .wrong{background:#f8d7da}   /* red */
+  .admin-panel{background:#fffbea;padding:10px;border:1px solid #f0e68c}
+  .badge{display:inline-block;padding:4px 8px;border-radius:10px;background:#eee;margin-left:6px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<h1>Թեստը պատրաստվեց 4-րդ խմբի կողմից</h1>
+
+<div>
+  <button id="btnSolve">Լուծել թեստը</button>
+  <button id="btnView">Դիտել բոլոր արդյունքները</button>
+  <button id="btnExport">Արտահանել CSV</button>
+  <button id="btnAdmin">Ադմին մուտք</button>
+</div>
+
+<div id="solve" class="card hidden">
+  <h3>Լուծել թեստը</h3>
+  <label>Անուն, ազգանուն <input id="fullname" type="text" placeholder="Անուն Ազգանուն"></label>
+  <div id="questions"></div>
+  <button id="submitBtn">Ուղարկել և Ստուգել</button>
+  <div id="score" style="margin-top:10px"></div>
+</div>
+
+<div id="view" class="card hidden">
+  <h3>Բոլոր արդյունքները</h3>
+  <div id="resultsList"><em>Ոչ մի արդյունք դեռ</em></div>
+</div>
+
+<div id="adminModal" class="card hidden">
+  <h3>Ադմին մուտք</h3>
+  <div id="adminLogin">
+    <label>Լոգին <input id="adminUser" type="text" placeholder="լոգին"></label>
+    <label>Գաղտնաբառ <input id="adminPass" type="password" placeholder="գաղտնաբառ"></label>
+    <button id="adminLoginBtn">Մուտք</button>
+    <div id="adminMsg" class="small"></div>
+  </div>
+
+  <div id="adminPanel" class="admin-panel hidden">
+    <p><strong>Բարի գալուստ ադմին</strong></p>
+    <label>Թեստի հարցերի քանակը <input id="qCount" type="number" min="1" max="100" style="width:120px"></label>
+    <button id="applyQCount">Փոփոխել քանակը</button>
+    <button id="addQuestionBtn">Ավելացնել հարց</button>
+    <button id="clearResultsBtn">Ջնջել բոլոր արդյունքները</button>
+  </div>
+</div>
+
+<hr>
+
+<script>
+const ADMIN_USER = 'miban';
+const ADMIN_PASS = '12345687ut';
+
+// === Հարցերը 26 հատ, ճիշտ պատասխաններով ===
+let questions = [
+  {q:"1. Ստորին տիպի կոտրվածքի դեպքում զննման ժամանակ նկատվում է՝", choices:["Ա. Արյունազեղում անցման ծալքի երկայնքով բոլոր ատամների սահմաններում","Բ. Արյունազեղում ենթաակնակապճային շրջանում","Գ. Արյունազեղում մեծ աղորիքների անցման ծալքի շրջանում","Դ. Էկզոֆթալմ"], answer:0},
+  {q:"2. Ո՞ր ոսկրերի անջատումով է պայմանավորված Վերին կոտրվածքի գիծը", choices:["Ա. Վերծնոտաատամնաբնային անջատում","Բ. Վերծնոտադիմային անջատում","Գ. Դիմագանգային անջատում","Դ. Դիմագանգային և վերծնոտադիմային անջատում"], answer:2},
+  {q:"3. Տարբերում ենք բեկակալների՝", choices:["Ա. 2 տեսակ","Բ. 4 տեսակ","Գ. 5 տեսակ","Դ. 3 տեսակ"], answer:3},
+  {q:"4. Ատամնալնդային բեկակալների հենման տեղերն են՝", choices:["Ա. Միայն ատամների վրա","Բ. Լնդային մակերեսին","Գ. Ատամների և լնդի լորձաթաղանթին","Դ. Վերին ծնոտի անջատված բեկորի վրա"], answer:2},
+  {q:"5. Ի՞նչով է պայմանավորված վերին ծնոտի ամրությունը", choices:["Ա. Ելուններով","Բ. Մակերեսներով","Գ. Կոնտրֆորսերով","Դ. Այտաատամնաբնային կատարով"], answer:2},
+  {q:"6. Ո՞րն է կոմպրեսիոն օստեոսինթեզի հիմնական առավելությունը", choices:["Ա. Խթանում է օստեոգենեզը՝ արագացնելով ոսկրային հյուսվածքի բջիջների բազմացումը","Բ. Բացառում է բեկորների շարժունակությունը և նպաստում անոթների աճին ճեղքերում","Գ. Նվազեցնում է օստեոմիելիտի առաջացման հավանականությունը՝ անկախ բեկորների շփումից","Դ. Թույլ է տալիս կոտրվածքի դեպքում խուսափել ոսկրային կոշտուկի ձևավորումից"], answer:1},
+  {q:"7. Ո՞ւր է ամրացվում Ֆալտին–Ադամսի ֆիքսացիայի մեթոդը վերին ծնոտի կոտրվածքի դեպքում", choices:["Ա. Միայն ստորին ծնոտի ալվեոլային ելունին","Բ. Վերին ծնոտը ամրացվում է ակնակապիճի ստորին եզրին, այտոսկրի աղեղին կամ ճակատային ոսկրի այտային ելունդին","Գ. Միայն կիսաշրջանաձև բեկոնին, առանց ոսկրային ֆիքսացիայի","Դ. Թելերով ամրացվում է լեզվի մկաններին, կանխելով ծնոտի շեղումը"], answer:1},
+  {q:"8. Երկծնոտային ատամնային շինաները կեռային օղակներով ցուցված են կիրառել․", choices:["Ա. Վերին ծնոտի բոլոր կոտրվածքների դեպքում, անկախ տեղաշարժից","Բ. Միայն ճակատային, գագաթային և ծոծրակային ոսկորների կոտրվածքների ժամանակ","Գ. Միայն այն դեպքերում, երբ բեկորները չեն ուղղվում և մնում են տեղաշարժված","Դ. Ստորին, միջին, իսկ հազվադեպ՝ վերին տիպի կոտրվածքների դեպքում՝ բեկորների աննշան տեղաշարժով"], answer:3},
+  {q:"9. Որ դեպքերում հակացուցված է մետաղալարով ուղղակի օստեոսինթեզը ստորին ծնոտի կոտրվածքների դեպքում․", choices:["Ա. Գծային կոտրվածքների դեպքում՝ առանց բեկորների տեղաշարժի","Բ. Երբ կոտրվածքի գիծն անցնում է ատամազուրկ հատվածով","Գ. Կզակային հատվածում տեղակայված կոտրվածքների դեպքում","Դ. Երբ բեկորները համադրելուց հետո պահպանվում է դրանց կայուն դիրքը"], answer:2},
+  {q:"10. Ո՞ր դեպքում է կիրառվում ատամնալնդային բեկակալի միջոցով շրջապատող կարի մեթոդը ստորին ծնոտի կոտրվածքների բուժման ժամանակ։", choices:["Ա. Երբ առկա է բազմաբեկորային կոտրվածք և մեծ ոսկրային դեֆեկտ","Բ. Երբ կան կայուն ատամներ բեկորների վրա, և հնարավոր է կիրառել ատամնային բեկեր","Գ. Երբ բեկորների վրա քիչ կայուն ատամներ կան կամ դրանք բացակայում են, և կոտրվածքի գիծն անցնում է կզակի կամ մարմնի կողային հատվածով","Դ. Երբ կոտրվածքի գիծը գտնվում է միայն հոդային ելունի շրջանում"], answer:2},
+  {q:"11. Ո՞րն է հայմորյան ծոցի ռևիզիայի հիմնական նպատակը", choices:["Ա. Սինուսիտի ախտորոշումը","Բ. Թարախային օջախի վերացում և լվացում","Գ. Նազալային խոռոչի լայնացում","Դ. Ալերգիկ ռինիտի կանխարգելում"], answer:1},
+  {q:"12. Հայմորյան ծոցի ռևիզիան հիմնականում իրականացվում է՝", choices:["Ա. Ներքին քթի միջնորմի միջոցով","Բ. Ալվեոլային ելքի միջոցով","Գ. Կալդվելի-Լյուկի օպերացիայով","Դ. Էնդոսկոպիկ մուտքով"], answer:3},
+  {q:"13. Որ դեպքերում ցուցված չէ հայմորյան ծոցի ռևիզիան․", choices:["Ա. Քրոնիկ պուրուլենտ սինուսիտ","Բ. Սինուսի նորագոյացություն","Գ. Ակնհայտ կիստոզ գոյացություն","Դ. Թեթև սեզոնային ռինիտ"], answer:3},
+  {q:"14. Հայմորյան ծոցի ռևիզիայի ժամանակ պարտադիր քայլերից է՝", choices:["Ա. Ատամի հեռացում","Բ. Սինուսի լվացում հակասեպտիկ լուծույթով","Գ. Կնճռի լորձաթաղանթի ռեզեկցիա","Դ. Փափուկ քիմքի մկանների կտրում"], answer:1},
+  {q:"15. Հայմորյան ծոցի ռևիզիայի բարդություններից համարվում է․", choices:["Ա. Ալվեոլիտի զարգացում","Բ. Օրբիտայի վնասում","Գ. Նյարդային բլոկադա","Դ. Աֆթոզ ստոմատիտ"], answer:1},
+  {q:"16. Ի՞նչ է կոչվում գանգի հիմը։", choices:["Ա. Գանգի վերին մասը, որը պաշտպանում է գլխուղեղը։","Բ. Գանգի ներքևի հատվածը, որտեղ տեղակայված են ուղեղի տարբեր բաժինները։","Գ. Գանգի արտաքին ոսկրերի մատնանշում։"], answer:1},
+  {q:"17. Քանի՞ փոսի է բաժանվում գանգի հիմքը։", choices:["Ա. 2","Բ. 3","Գ. 4"], answer:1},
+  {q:"18. Որ ոսկրերով է ընդգրկվում առջևի գանգափոսը։", choices:["Ա. Ճակատային, մաղոսկրային և սեպոսկրային մերձամասեր։","Բ. Ճակատային և ծոծրնոսկրային։","Գ. Քունքոսկրային և ծոծրնոսկրային։"], answer:0},
+  {q:"19. Որ գանգափոսի մեջ է գտնվում հոտառական նյարդը։", choices:["Ա. Առջևի","Բ. Միջին","Գ. Հետին"], answer:0},
+  {q:"20. Որտեղով է անցկացնում 2 զույգ գանգուղեղային նյարդը։", choices:["Ա. Տեսողական խողովակ","Բ. Վերին ակնափոս ճեղք","Գ. Մեծ ակոս"], answer:0},
+  {q:"21. Որ սինուսն է գտնվում թուրքական թամբի կողքին՝ հաճախ նշանակալից լինելով գանգի հիմքի վնասումների ժամանակ։", choices:["Ա. Վերին սագիտտալ սինուս","Բ. Խաչաձև սինուս","Գ. Կավերնոզ սինուս"], answer:2},
+  {q:"22. Որ իրավիճակները հաճախ հանդիսանում են գանգի հիմի կոտրվածքի պատճառներ։", choices:["Ա. Ավտովթարներ, բարձրությունից ընկնել, ուժեղ հարվածներ։","Բ. Ոտքի վնասվածքներ և թույլ ոլորում։","Գ. Ողնաշարի ոչ ազդակար հիվանդություններ։"], answer:0},
+  {q:"23. Ինչպես է կոչվում աչքերի շուրջ հայտնվող հեմատոմայի ախտանիշը գանգի հիմի կոտրվածքի ժամանակ։", choices:["Ա. Battle-ի նշան","Բ. Ակնոցի ախտանիշ","Գ. Ռինոռեա"], answer:1},
+  {q:"24. Ո՞ր հետազոտությունն է «ոսկե ստանդարտը» գանգի հիմի վնասվածքների սկզբնական ախտորոշման համար։", choices:["Ա. ՀՏ (կոմպյուտերային տոմոգրաֆիա — CT)","Բ. ՄՌՏ (Մագնիսառեզոնանսային տոմոգրաֆիա)","Գ. Սթանդարտ ռենտգենպատկերը"], answer:0},
+  {q:"25. Ո՞րն է գանգի հիմի կոտրվածքների ամենավտանգավոր բարդություններից մեկը։", choices:["Ա. Մենինգիտ","Բ. Արտրոզ","Գ. Տիպիկ գլխացավ"], answer:0},
+  {q:"26. Ո՞ր դեպքում ունենք ցուցում ատամ հեռացնելու ծնոտի կոտրվածքների ժամանակ", choices:["Ա. ատամի հոդախախտ","Բ. արմատի կոտրվածք","Գ. պսակի կոտրվածք"], answer:1}
+];
+
+// === Մնացած կոդը նույնն է (առանց փոփոխության) ===
+
+// UI refs
+const btnSolve=document.getElementById('btnSolve');
+const btnView=document.getElementById('btnView');
+const btnExport=document.getElementById('btnExport');
+const btnAdmin=document.getElementById('btnAdmin');
+const solve=document.getElementById('solve');
+const view=document.getElementById('view');
+const questionsDiv=document.getElementById('questions');
+const submitBtn=document.getElementById('submitBtn');
+const scoreDiv=document.getElementById('score');
+const resultsList=document.getElementById('resultsList');
+const adminModal=document.getElementById('adminModal');
+const adminLogin=document.getElementById('adminLogin');
+const adminPanel=document.getElementById('adminPanel');
+const adminMsg=document.getElementById('adminMsg');
+
+btnSolve.addEventListener('click',()=>{showSolve();});
+btnView.addEventListener('click',()=>{showView();});
+btnExport.addEventListener('click',()=>{exportCSV();});
+btnAdmin.addEventListener('click',()=>{adminModal.classList.toggle('hidden');});
+
+function renderQuestions(showCorrect=false,userAnswers={}){
+  questionsDiv.innerHTML='';
+  questions.forEach((item,i)=>{
+    const div=document.createElement('div');div.className='q';div.id='qwrap'+i;
+    div.innerHTML='<strong>'+item.q+'</strong>';
+    item.choices.forEach((c,j)=>{
+      const id='q'+i+'c'+j;
+      const checked=(userAnswers[i]===j)?'checked':'';
+      div.innerHTML+='<label id="lab_'+id+'"><input type="radio" name="q'+i+'" value="'+j+'" id="'+id+'" '+checked+'> '+c+'</label>';
+    });
+    questionsDiv.appendChild(div);
+  });
+  if(showCorrect){
+    questions.forEach((item,i)=>{
+      const userSel=userAnswers[i];
+      item.choices.forEach((c,j)=>{
+        const lab=document.getElementById('lab_q'+i+'c'+j);
+        if(!lab) return;
+        if(j===item.answer) lab.classList.add('correct');
+        if(userSel!=null && userSel!==item.answer && j===userSel) lab.classList.add('wrong');
+      });
+    });
+  }
+}
+
+function showSolve(){solve.classList.remove('hidden');view.classList.add('hidden');renderQuestions();window.scrollTo(0,0);}
+function showView(){view.classList.remove('hidden');solve.classList.add('hidden');displayResults();window.scrollTo(0,0);}
+
+function getAnswers(){
+  let correct=0;let ua={};
+  questions.forEach((it,i)=>{
+    const sel=document.querySelector('input[name="q'+i+'"]:checked');
+    if(sel){ua[i]=parseInt(sel.value);if(parseInt(sel.value)===it.answer) correct++;}
+  });
+  return {correct,total:questions.length,ua};
+}
+
+function saveSubmission(name,score,total,ua){
+  const key='uj_submissions_v3';
+  let arr=JSON.parse(localStorage.getItem(key)||'[]');
+  arr.push({name:name||'Անհայտ',score,total,date:new Date().toLocaleString(),ua});
+  localStorage.setItem(key,JSON.stringify(arr));
+}
+
+submitBtn.addEventListener('click',()=>{
+  const name=document.getElementById('fullname').value.trim();
+  const {correct,total,ua}=getAnswers();
+  scoreDiv.innerHTML=`Անուն՝ <b>${name||'Անհայտ'}</b><br>Արդյունք՝ <b>${correct} / ${total}</b>`;
+  renderQuestions(true,ua);
+  saveSubmission(name,correct,total,ua);
+});
+
+function displayResults(){
+  const key='uj_submissions_v3';
+  let arr=JSON.parse(localStorage.getItem(key)||'[]');
+  if(arr.length===0){resultsList.innerHTML='<em>Ոչ մի արդյունք</em>';return;}
+  let html='<table><tr><th>Անուն</th><th>Միավոր</th><th>Ամսաթիվ</th></tr>';
+  arr.forEach(r=>{
+    html+=`<tr><td>${r.name}</td><td>${r.score}/${r.total}</td><td>${r.date}</td></tr>`;
+  });
+  html+='</table>';
+  resultsList.innerHTML=html;
+}
+
+function exportCSV(){
+  const key='uj_submissions_v3';
+  let arr=JSON.parse(localStorage.getItem(key)||'[]');
+  if(arr.length===0){alert('Արդյունքներ չկան');return;}
+  let csv='Անուն,Միավոր,Ընդամենը,Ամսաթիվ\n';
+  arr.forEach(r=>{
+    csv+=`${r.name},${r.score},${r.total},${r.date}\n`;
+  });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='results.csv';a.click();URL.revokeObjectURL(url);
+}
+
+// Admin login
+document.getElementById('adminLoginBtn').addEventListener('click',()=>{
+  const u=document.getElementById('adminUser').value;
+  const p=document.getElementById('adminPass').value;
+  if(u===ADMIN_USER && p===ADMIN_PASS){adminLogin.classList.add('hidden');adminPanel.classList.remove('hidden');}
+  else adminMsg.innerText='Սխալ տվյալներ';
+});
+
+// admin tools
+document.getElementById('clearResultsBtn').addEventListener('click',()=>{if(confirm('Ջնջե՞լ բոլոր արդյունքները')){localStorage.removeItem('uj_submissions_v3');displayResults();}});
+document.getElementById('applyQCount').addEventListener('click',()=>{
+  const n=parseInt(document.getElementById('qCount').value);
+  if(n>=1 && n<=100){questions=questions.slice(0,n);alert('Փոփոխվեց հարցերի քանակը '+n);renderQuestions();}
+});
+document.getElementById('addQuestionBtn').addEventListener('click',()=>{
+  const q=prompt('Հարցի տեքստը:');if(!q) return;
+  const c=prompt('Տարբերակները, բաժանված ";"-ով:');if(!c) return;
+  const arr=c.split(';');const ans=parseInt(prompt('Ճիշտ տարբերակի համար (0-ից սկսած):'));
+  questions.push({q,choices:arr,answer:ans});alert('Հարց ավելացվեց');renderQuestions();
+});
+
+</script>
+</body>
+</html>
